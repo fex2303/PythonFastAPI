@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>FastAPI n8n UI</title>
+    <style>
+        body {
+            background: #0f172a;
+            color: #e5e7eb;
+            font-family: Arial;
+            padding: 40px;
+        }
+        .box {
+            max-width: 700px;
+            margin: auto;
+            background: #020617;
+            padding: 20px;
+            border-radius: 8px;
+            position: relative;
+        }
+
+        /* ✅ Small refresh button */
+        .refresh-btn {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+            background: #334155;
+            color: white;
+        }
+
+        textarea, input {
+            width: 100%;
+            padding: 10px;
+            margin-top: 10px;
+            border-radius: 6px;
+            border: none;
+        }
+        button {
+            margin-top: 12px;
+            padding: 10px 16px;
+            border-radius: 6px;
+            border: none;
+            background: #2563eb;
+            color: white;
+            cursor: pointer;
+        }
+        pre {
+            background: #020617;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 15px;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+
+<div class="box">
+
+    <!-- ✅ Refresh Button -->
+    <button class="refresh-btn" onclick="clearScreen()">⟳</button>
+
+    <h2>Ask Question</h2>
+    <textarea id="query" rows="4" placeholder="Enter your question..."></textarea>
+    <button onclick="askQuestion()">Ask</button>
+
+    <h3>Output</h3>
+    <pre id="output"></pre>
+
+    <hr>
+
+    <h2>Upload File</h2>
+    <input type="file" id="fileInput"/>
+    <button onclick="uploadFile()">Upload</button>
+
+</div>
+
+<script>
+async function askQuestion() {
+    const query = document.getElementById("query").value;
+    const output = document.getElementById("output");
+
+    output.textContent = "Loading...";
+
+    try {
+        const res = await fetch("/fastapi/ask", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({ query })
+        });
+
+        const data = await res.json();
+        output.textContent = data.answer || JSON.stringify(data, null, 2);
+    } catch (e) {
+        output.textContent = "Error";
+    }
+}
+
+async function uploadFile() {
+    const fileInput = document.getElementById("fileInput");
+    const output = document.getElementById("output");
+
+    if (!fileInput.files.length) {
+        alert("Select a file");
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append("file", fileInput.files[0]);
+
+    output.textContent = "Uploading...";
+
+    try {
+        const res = await fetch("/fastapi/upload", {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await res.json();
+        output.textContent = data.message || "File uploaded successfully";
+    } catch (e) {
+        output.textContent = "Upload failed";
+    }
+}
+
+/* ✅ Manual clear only */
+function clearScreen() {
+    document.getElementById("query").value = "";
+    document.getElementById("fileInput").value = "";
+    document.getElementById("output").textContent = "";
+}
+</script>
+
+</body>
+</html>
